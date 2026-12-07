@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pep Flick — Watch Party</title>
+    <meta
+      name="description"
+      content="Synchronized serverless Watch Party platform for Pep Flick. Stream movies and TV series together in real time."
+    />
+    <meta property="og:title" content="Pep Flick — Watch Party" />
+    <meta
+      property="og:description"
+      content="Create or join a synchronized Watch Party room with live chat and P2P playback sync."
+    />
+
+    <!-- Google Fonts: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Codes & Timers) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Standalone Stylesheet -->
+    <link rel="stylesheet" href="./style.css" />
+
+    <!-- PeerJS (WebRTC) via CDN for serverless peer-to-peer room state & chat syncing -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+
+    <!-- Standalone Application Script -->
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <!-- =========================================================
+         1. SESSION VERIFICATION LOADER
+         ========================================================= -->
+    <div id="view-loading" class="screen-center">
+      <div class="loader-box">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loader-text">Securing Connection...</p>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         2. LOGIN & KEY VALIDATION VIEW (Existing keys.json logic)
+         ========================================================= -->
+    <div id="view-login" class="login-shell hidden">
+      <div class="ambient-glow ambient-glow-red" aria-hidden="true"></div>
+      <div class="ambient-glow ambient-glow-blue" aria-hidden="true"></div>
+
+      <header class="login-header">
+        <div class="brand-mark" aria-label="Pep Flick">
+          <span class="brand-red">PEP</span><span class="brand-white">FLICK</span><span class="brand-plus">+</span>
+        </div>
+        <button id="btn-login-help" type="button" class="btn-secondary btn-sm">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span>Need a Key?</span>
+        </button>
+      </header>
+
+      <main class="login-main">
+        <div class="login-card">
+          <div class="login-shield" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+
+          <div class="login-heading">
+            <h1>Restricted Access</h1>
+            <p>Enter your PepFlick username and access key to join or host a Watch Party.</p>
+          </div>
+
+          <!-- Invite Notice if user opened a ?room=CODE link while logged out -->
+          <div id="login-invite-banner" class="alert-info hidden">
+            <span>You have been invited to Watch Party room <strong id="login-invite-code" class="mono"></strong>. Sign in to join.</span>
+          </div>
+
+          <!-- Login Error Feedback -->
+          <div id="login-error" class="alert-error hidden" role="alert">
+            <svg class="icon-sm shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span id="login-error-text"></span>
+          </div>
+
+          <form id="login-form" class="login-form" novalidate>
+            <div class="field-group">
+              <label for="login-username">PepFlick Username</label>
+              <div class="input-icon-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <input
+                  id="login-username"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="Username"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="login-key">Access Key</label>
+              <div class="input-icon-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                </svg>
+                <input
+                  id="login-key"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Access Key"
+                  required
+                />
+              </div>
+            </div>
+
+            <button id="btn-login-submit" type="submit" class="btn-primary btn-full">
+              <span id="btn-login-label">Unlock PepFlick</span>
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+          </form>
+
+          <div id="login-help-drawer" class="login-help hidden">
+            <p class="help-title">How do I get an access key?</p>
+            <p>Keys are managed through the PepFlick Discord bot using <code>/key</code> and <code>/revoke</code>. DM Pepsi on Discord to request access.</p>
+          </div>
+        </div>
+      </main>
+
+      <footer class="login-footer">
+        <p class="footer-strong">PepFlick Watch Party</p>
+        <p>Authorized key holders only.</p>
+      </footer>
+    </div>
+
+    <!-- =========================================================
+         3. AUTHENTICATED APPLICATION SHELL
+         ========================================================= -->
+    <div id="view-app" class="app-shell hidden">
+      <!-- Top Navigation Bar (Clean 3-Zone Contract) -->
+      <header class="topbar">
+        <!-- Zone 1: Brand Wordmark -->
+        <a href="#hub" id="nav-brand-link" class="brand-mark topbar-brand">
+          <span class="brand-red">PEP</span><span class="brand-white">FLICK</span><span class="brand-plus">+</span>
+        </a>
+
+        <!-- Zone 2: Clean Navigation Links -->
+        <nav class="topbar-nav" aria-label="Primary navigation">
+          <button id="nav-link-hub" type="button" class="nav-link is-active">Watch Party Hub</button>
+          <button id="nav-link-room" type="button" class="nav-link hidden">Active Room</button>
+          <a href="https://discord.gg/pepflicks" target="_blank" rel="noopener noreferrer" class="nav-link">Discord</a>
+          <a href="https://ublockorigin.com/" target="_blank" rel="noopener noreferrer" class="nav-link">Ad Blocker</a>
+        </nav>
+
+        <!-- Zone 3: Session Status & Sign Out -->
+        <div class="topbar-user">
+          <div class="user-meta">
+            <span id="nav-username" class="user-name"></span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span id="nav-expiry" class="user-expiry mono"></span>
+          </div>
+          <button id="btn-logout" type="button" class="btn-secondary btn-sm" title="Sign out">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Toast Notification -->
+      <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- =======================================================
+           3A. WATCH PARTY HUB HERO (HOME AFTER LOGIN)
+           ======================================================= -->
+      <main id="section-hub" class="hub-container">
+        <section class="hub-hero">
+          <div class="hub-hero-copy">
+            <p class="eyebrow">PepFlick Watch Party</p>
+            <h1 class="hero-title">Watch movies &amp; shows together, synced in real time.</h1>
+            <p class="hero-subtitle">
+              Start a private theater room, share a single invite link, control playback as host, and chat live with friends—100% serverless over WebRTC.
+            </p>
+          </div>
+
+          <div class="hub-actions-grid">
+            <!-- Primary Action 1: Create a Session -->
+            <div class="hub-action-card">
+              <div class="hub-card-head">
+                <div class="hub-icon hub-icon-red" aria-hidden="true">
+                  <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="23 7 16 12 23 17 23 7" />
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                  </svg>
+                </div>
+                <div>
+                  <h2>Create a Session</h2>
+                  <p>Host a room with full media, episode, and sync countdown controls.</p>
+                </div>
+              </div>
+
+              <div class="hub-card-body">
+                <label class="field-label" for="host-initial-title">Optional: Start with a title or pick inside</label>
+                <div class="quick-media-select">
+                  <input
+                    id="host-initial-title"
+                    type="text"
+                    placeholder="e.g. Inception, Breaking Bad, or leave blank..."
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="hub-create-footer">
+                  <button id="btn-create-session" type="button" class="btn-primary">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    <span>Create Watch Party</span>
+                  </button>
+                  <button id="btn-create-copy-only" type="button" class="btn-secondary">
+                    Generate &amp; Copy Link
+                  </button>
+                </div>
+                <div id="generated-link-preview" class="invite-preview hidden">
+                  <span class="mono" id="generated-room-url"></span>
+                  <button id="btn-enter-generated-room" type="button" class="btn-link">Enter Room →</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Action 2: Join a Session -->
+            <div class="hub-action-card">
+              <div class="hub-card-head">
+                <div class="hub-icon hub-icon-neutral" aria-hidden="true">
+                  <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+                <div>
+                  <h2>Join a Session</h2>
+                  <p>Paste a 6-character room code or invite link from your host.</p>
+                </div>
+              </div>
+
+              <form id="join-session-form" class="hub-card-body" novalidate>
+                <label class="field-label" for="join-room-input">Room Code or Invite URL</label>
+                <div class="join-input-row">
+                  <input
+                    id="join-room-input"
+                    type="text"
+                    class="mono uppercase-input"
+                    placeholder="e.g. PF7K9X or ?room=PF7K9X"
+                    autocomplete="off"
+                    required
+                  />
+                  <button id="btn-join-session" type="submit" class="btn-primary">
+                    Join Session
+                  </button>
+                </div>
+                <p id="join-error-text" class="field-error hidden"></p>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick-Pick & Search Catalog to Launch a Watch Party Directly -->
+        <section class="hub-catalog">
+          <div class="section-header">
+            <div>
+              <h2>Find Something to Watch</h2>
+              <p>Search any movie or TV show, or pick from trending titles to start a room.</p>
+            </div>
+            <div class="catalog-toolbar">
+              <form id="hub-search-form" class="hub-search-form" autocomplete="off">
+                <div class="input-icon-wrap">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    id="hub-search-input"
+                    type="text"
+                    placeholder="Search any movie or TV show..."
+                    aria-label="Search any movie or TV show"
+                  />
+                </div>
+                <button id="btn-hub-search-clear" type="button" class="btn-secondary btn-sm hidden">
+                  Clear
+                </button>
+              </form>
+
+              <div class="segmented-control" role="tablist" aria-label="Catalog filter">
+                <button type="button" class="seg-btn is-active" data-catalog="movie">Trending Movies</button>
+                <button type="button" class="seg-btn" data-catalog="tv">Popular TV Shows</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="hub-catalog-grid" class="catalog-grid">
+            <!-- Populated dynamically via TMDB API -->
+          </div>
+        </section>
+      </main>
+
+      <!-- =======================================================
+           3B. SYNCHRONIZED WATCH ROOM VIEW
+           ======================================================= -->
+      <section id="section-room" class="room-shell hidden">
+        <!-- Room Control Header -->
+        <div class="room-topbar">
+          <div class="room-topbar-left">
+            <div class="room-code-block">
+              <span class="room-label">Room Code</span>
+              <strong id="room-code-display" class="room-code mono">------</strong>
+            </div>
+
+            <button id="btn-copy-invite" type="button" class="btn-secondary btn-sm">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span id="btn-copy-invite-text">Copy Invite Link</span>
+            </button>
+
+            <div class="room-meta-text">
+              <span id="room-role-label" class="role-label">Host</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="room-connection-status" class="conn-status">Connecting...</span>
+            </div>
+          </div>
+
+          <div class="room-topbar-right">
+            <button id="btn-toggle-sidebar" type="button" class="btn-secondary btn-sm">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <line x1="15" y1="3" x2="15" y2="21" />
+              </svg>
+              <span id="btn-toggle-sidebar-text">Hide Sidebar</span>
+            </button>
+
+            <button id="btn-leave-room" type="button" class="btn-danger-outline btn-sm">
+              Leave Room
+            </button>
+          </div>
+        </div>
+
+        <!-- Workspace Grid: Main Theater + Collapsible Sidebar -->
+        <div id="room-workspace" class="room-workspace">
+          <!-- Main Theater Area -->
+          <div class="theater-column">
+            <!-- Player Top Utility Bar (Media info + Ad Blocker Toggle + Host Sync Controls) -->
+            <div class="player-toolbar">
+              <div class="now-playing-meta">
+                <div class="now-playing-kicker">
+                  <span id="now-playing-type">Select a Title</span>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span id="now-playing-sync-note">Synced Room</span>
+                </div>
+                <h2 id="now-playing-title" class="now-playing-title">No media loaded yet</h2>
+                <p id="now-playing-episode" class="now-playing-sub hidden"></p>
+              </div>
+
+              <div class="player-actions">
+                <!-- Ad Blocker Toggle -->
+                <button
+                  id="btn-adblock-toggle"
+                  type="button"
+                  class="btn-toggle is-on"
+                  aria-pressed="true"
+                  title="Sandbox iframe to block popup ads (turn off if a stream fails to load)"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
+                  <span id="adblock-toggle-label">Ad Blocker: ON</span>
+                </button>
+
+                <!-- Host-Only Controls -->
+                <div id="host-action-group" class="host-action-group hidden">
+                  <button id="btn-sync-countdown" type="button" class="btn-primary">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>3... 2... 1... Sync Play</span>
+                  </button>
+
+                  <button id="btn-next-episode" type="button" class="btn-secondary hidden">
+                    <span>Play Next Episode</span>
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  </button>
+
+                  <button id="btn-toggle-media-picker" type="button" class="btn-secondary">
+                    Change Movie / Show
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Responsive Video Player Frame -->
+            <div class="player-stage">
+              <div id="player-empty-state" class="player-empty">
+                <svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <polygon points="10 9 15 12 10 15 10 9" />
+                </svg>
+                <h3 id="player-empty-heading">Waiting for Host to pick a movie or show</h3>
+                <p id="player-empty-desc">Use the media selector below to search TMDB or enter a TMDB ID.</p>
+              </div>
+
+              <iframe
+                id="player-iframe"
+                class="player-iframe hidden"
+                allowfullscreen
+                allow="autoplay; encrypted-media; picture-in-picture"
+                referrerpolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+              ></iframe>
+
+              <!-- 3... 2... 1... Sync Play Countdown Overlay -->
+              <div id="sync-countdown-overlay" class="countdown-overlay hidden" aria-live="assertive">
+                <div class="countdown-ring">
+                  <span id="countdown-number" class="countdown-number mono">3</span>
+                </div>
+                <p id="countdown-caption" class="countdown-caption">Get ready to press Play together</p>
+                <p id="countdown-sub" class="countdown-sub"></p>
+              </div>
+
+              <!-- Late-Joiner In-Progress Sync Banner -->
+              <div id="late-join-sync-banner" class="late-join-banner hidden" role="status">
+                <div class="late-join-copy">
+                  <strong class="late-join-title">Watch Party Already in Progress</strong>
+                  <span class="late-join-detail">
+                    Seek your player to <strong id="late-join-target-time" class="mono">0:00</strong> to match the Host.
+                  </span>
+                </div>
+                <div class="late-join-actions">
+                  <button id="btn-late-join-resync" type="button" class="btn-primary btn-sm">Sync Player</button>
+                  <button id="btn-late-join-dismiss" type="button" class="btn-secondary btn-sm">Got it</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Room Sync Playback Clock & Host Seek Controls -->
+            <div id="sync-playback-bar" class="sync-playback-bar hidden">
+              <div class="sync-bar-left">
+                <button id="btn-host-playpause" type="button" class="btn-secondary btn-sm hidden">
+                  Pause Clock
+                </button>
+                <button id="btn-host-back10" type="button" class="btn-secondary btn-sm hidden" title="Jump back 10 seconds">
+                  -10s
+                </button>
+                <button id="btn-host-fwd10" type="button" class="btn-secondary btn-sm hidden" title="Jump forward 10 seconds">
+                  +10s
+                </button>
+                <span id="sync-status-text" class="sync-status-text">Playing</span>
+              </div>
+
+              <div class="sync-scrub-wrap">
+                <span id="sync-current-time" class="mono sync-time">0:00</span>
+                <input
+                  id="sync-scrub-range"
+                  type="range"
+                  min="0"
+                  max="2700"
+                  value="0"
+                  aria-label="Synced room playback position"
+                />
+                <span id="sync-duration-time" class="mono sync-time">45:00</span>
+              </div>
+            </div>
+
+            <!-- Host Media Search & Direct Selector Panel -->
+            <div id="host-media-panel" class="host-media-panel hidden">
+              <div class="panel-header">
+                <div>
+                  <h3>Host Media Picker</h3>
+                  <p>Search TMDB or enter a specific TMDB ID to sync all members to that stream.</p>
+                </div>
+                <button id="btn-resync-all" type="button" class="btn-secondary btn-sm">
+                  Re-sync All Players
+                </button>
+              </div>
+
+              <div class="media-picker-controls">
+                <!-- Search TMDB by Title -->
+                <form id="media-search-form" class="search-bar-form">
+                  <div class="input-icon-wrap flex-1">
+                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      id="media-search-input"
+                      type="text"
+                      placeholder="Search movie or TV show title..."
+                      autocomplete="off"
+                    />
+                  </div>
+                  <button type="submit" class="btn-primary">Search</button>
+                </form>
+
+                <!-- Direct TMDB ID / Season / Episode Loader -->
+                <form id="direct-id-form" class="direct-id-form">
+                  <select id="direct-media-type" aria-label="Media Type">
+                    <option value="movie">Movie</option>
+                    <option value="tv">TV Show</option>
+                  </select>
+                  <input
+                    id="direct-tmdb-id"
+                    type="number"
+                    min="1"
+                    placeholder="TMDB ID (e.g. 27205)"
+                    class="mono"
+                    required
+                  />
+                  <input
+                    id="direct-season"
+                    type="number"
+                    min="1"
+                    value="1"
+                    placeholder="Season"
+                    class="mono hidden"
+                  />
+                  <input
+                    id="direct-episode"
+                    type="number"
+                    min="1"
+                    value="1"
+                    placeholder="Episode"
+                    class="mono hidden"
+                  />
+                  <button type="submit" class="btn-secondary">Load ID</button>
+                </form>
+              </div>
+
+              <!-- Search Results Grid -->
+              <div id="media-search-results" class="search-results-strip hidden"></div>
+            </div>
+
+            <!-- TV Series Episode Drawer (Visible when watching a TV show) -->
+            <div id="episode-drawer" class="episode-drawer hidden">
+              <div class="episode-drawer-header">
+                <div class="episode-drawer-title">
+                  <h3>Season &amp; Episodes</h3>
+                  <span id="episode-host-hint" class="episode-hint"></span>
+                </div>
+                <div id="season-buttons" class="season-buttons"></div>
+              </div>
+              <div id="episodes-grid" class="episodes-grid"></div>
+            </div>
+          </div>
+
+          <!-- Collapsible Sidebar: Connected Members + Live Room Chat -->
+          <aside id="room-sidebar" class="room-sidebar" aria-label="Room members and live chat">
+            <!-- Connected Members List -->
+            <section class="sidebar-section members-section">
+              <div class="sidebar-section-header">
+                <h3>Connected Members</h3>
+                <span id="members-count" class="count-tabular mono">0</span>
+              </div>
+              <ul id="members-list" class="members-list"></ul>
+            </section>
+
+            <!-- Live Room Chat -->
+            <section class="sidebar-section chat-section">
+              <div class="sidebar-section-header">
+                <h3>Live Room Chat</h3>
+                <span class="chat-subtitle">P2P Encrypted</span>
+              </div>
+
+              <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+
+              <form id="chat-form" class="chat-form" autocomplete="off">
+                <input
+                  id="chat-input"
+                  type="text"
+                  maxlength="500"
+                  placeholder="Send a message to the party..."
+                  required
+                />
+                <button id="btn-chat-send" type="submit" class="btn-primary btn-sm" aria-label="Send message">
+                  Send
+                </button>
+              </form>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

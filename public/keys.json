@@ -1,0 +1,44 @@
+{
+  "users": {
+    "PepDev": {
+      "key": "Ba1PJxbta5hA7RZA",
+      "expire": "2026-12-01"
+    },
+    "Ashton": {
+      "key": "sZX6Urd08wjq17Uv",
+      "expire": "2026-12-01"
+    },
+    "GabbiDev": {
+      "key": "D3Rxw6I3ngw8uLkN",
+      "expire": "2027-01-01"
+    },
+    "Blossom": {
+      "key": "TnUH5eFYnb4r2HxA",
+      "expire": "2028-01-01"
+    },
+    "Daniel": {
+      "key": "60x6CaeKEjcPPPKq",
+      "expire": "2030-12-01"
+    },
+    "Robert": {
+      "key": "g8YrjdzDF8vw8G69",
+      "expire": "2030-01-01"
+    },
+    "Vince": {
+      "key": "2hJWKSbmAfuTZ5HX",
+      "expire": "2030-01-01"
+    },
+    "PepCola": {
+      "key": "KQBUHUU3qFC88Xsa",
+      "expire": "2028-01-01"
+    },
+    "Tylerh": {
+      "key": "wl8MoTX4ZeerKvye",
+      "expire": "2028-01-01"
+    },
+    "PepDever": {
+      "key": "Development",
+      "expire": "2099-12-31"
+    }
+  }
+}
